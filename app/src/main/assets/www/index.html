@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#041426" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="description" content="LA LA LA JOB — L'emploi, le recrutement, le commerce et les opportunités à portée de tous. Accès libre et illimité sur Chrome, WhatsApp, Facebook et TikTok." />
+  <meta property="og:title" content="LA LA LA JOB" />
+  <meta property="og:description" content="Trouvez un emploi, recrutez gratuitement ou publiez vos produits. Ouvrez l'application librement sans limite d'utilisateurs." />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="fr_FR" />
+  <meta property="og:site_name" content="LA LA LA JOB" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="LA LA LA JOB" />
+  <meta name="twitter:description" content="L'emploi, le recrutement, le commerce et les opportunités à portée de tous." />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <title>LA LA LA JOB</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app" class="app-root">
+    <!-- Bannière navigateur intégré (Facebook / WhatsApp / TikTok) -->
+    <div id="inapp-browser-bar" class="inapp-browser-bar hidden"></div>
+
+    <!-- En-tête principal -->
+    <header id="app-header" class="app-header hidden">
+      <div class="header-left">
+        <div class="brand-badge" aria-hidden="true">
+          <svg viewBox="0 0 36 36" width="24" height="24" fill="none">
+            <rect width="36" height="36" rx="10" fill="#D4AF37" fill-opacity="0.18" />
+            <path d="M18 6L27 11V19C27 24.8 23.1 29.8 18 31.2C12.9 29.8 9 24.8 9 19V11L18 6Z" stroke="#F5C451" stroke-width="2.2" />
+            <path d="M14 19L16.8 21.8L22.5 16" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">LA LA LA JOB</div>
+          <div id="header-subtitle" class="header-subtitle">Tableau de bord</div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="btn-share-app" class="icon-btn" type="button" title="Ouvrir &amp; Partager (Chrome, WhatsApp, Facebook, TikTok)" aria-label="Ouvrir et partager l'application">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="18" cy="5" r="3"/>
+            <circle cx="6" cy="12" r="3"/>
+            <circle cx="18" cy="19" r="3"/>
+            <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/>
+            <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+          </svg>
+        </button>
+        <button id="btn-notifications" class="icon-btn" type="button" title="Notifications" aria-label="Notifications">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+            <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+          </svg>
+          <span id="notif-badge" class="badge-dot hidden">0</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Bannière rôle actif / Mode Aperçu pour zeh -->
+    <div id="demo-role-bar" class="demo-role-bar hidden"></div>
+
+    <!-- Contenu dynamique principal -->
+    <main id="main-content" class="main-content"></main>
+
+    <!-- Barre de navigation inférieure -->
+    <nav id="bottom-nav" class="bottom-nav hidden" aria-label="Navigation principale"></nav>
+
+    <!-- Toast / Notification rapide -->
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+    <!-- Conteneur Modales -->
+    <div id="modal-overlay" class="modal-overlay hidden" role="dialog" aria-modal="true">
+      <div id="modal-card" class="modal-card"></div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

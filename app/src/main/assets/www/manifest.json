@@ -1,0 +1,20 @@
+{
+  "name": "LA LA LA JOB",
+  "short_name": "LA LA LA JOB",
+  "description": "L'emploi, le recrutement, le commerce et les opportunités à portée de tous. Ouvert à tous sans limite.",
+  "lang": "fr",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#041426",
+  "background_color": "#041426",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

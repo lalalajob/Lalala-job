@@ -1,0 +1,6 @@
+{
+  "name": "LA LA LA JOB",
+  "description": "Plateforme africaine d'emploi, de recrutement et de parrainage. Un travail pour toute l'Afrique.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
