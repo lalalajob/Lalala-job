@@ -11,6 +11,7 @@ import android.os.Handler
 import android.os.Looper
 import android.print.PrintAttributes
 import android.print.PrintManager
+import android.util.Base64
 import android.view.ViewGroup
 import android.webkit.JavascriptInterface
 import android.webkit.ValueCallback
@@ -206,6 +207,23 @@ private class AndroidBridge(private val activityContext: Context) {
                         }
                     }
                 }
+                "youtube" -> {
+                    copyToClipboard(fullMessage)
+                    val launched = runCatching {
+                        val pm = activityContext.packageManager
+                        val launch = pm.getLaunchIntentForPackage("com.google.android.apps.youtube.creator")
+                            ?: pm.getLaunchIntentForPackage("com.google.android.youtube")
+                        if (launch != null) {
+                            activityContext.startActivity(launch)
+                            true
+                        } else {
+                            false
+                        }
+                    }.getOrDefault(false)
+                    if (!launched) {
+                        launchChooser(title, fullMessage)
+                    }
+                }
                 else -> launchChooser(title, fullMessage)
             }
         }
@@ -238,16 +256,15 @@ private class AndroidBridge(private val activityContext: Context) {
         val html = assets.open("www/index.html").bufferedReader(Charsets.UTF_8).use { it.readText() }
         val css = assets.open("www/styles.css").bufferedReader(Charsets.UTF_8).use { it.readText() }
         val js = assets.open("www/app.js").bufferedReader(Charsets.UTF_8).use { it.readText() }
-        val svg = assets.open("www/icon.svg").bufferedReader(Charsets.UTF_8).use { it.readText() }
-
-        val svgDataUri = "data:image/svg+xml;charset=utf-8,${Uri.encode(svg)}"
-        val safeJs = js.replace("</script>", "<\\/script>", ignoreCase = true)
+        val logoBytes = assets.open("www/logo_lb.jpg").use { it.readBytes() }
+        val logoBase64 = Base64.encodeToString(logoBytes, Base64.NO_WRAP)
+        val logoDataUri = "data:image/jpeg;base64,$logoBase64"
+        val safeJs = js
+            .replace("logo_lb.jpg", logoDataUri)
+            .replace("</script>", "<\\/script>", ignoreCase = true)
         val bundledHtml = html
             .replace("<link rel=\"manifest\" href=\"manifest.json\" />", "")
-            .replace(
-                "<link rel=\"icon\" href=\"icon.svg\" type=\"image/svg+xml\" />",
-                "<link rel=\"icon\" href=\"$svgDataUri\" type=\"image/svg+xml\" />"
-            )
+            .replace("logo_lb.jpg", logoDataUri)
             .replace("<link rel=\"stylesheet\" href=\"styles.css\" />", "<style>\n$css\n</style>")
             .replace("<script src=\"app.js\"></script>", "<script>\n$safeJs\n</script>")
 

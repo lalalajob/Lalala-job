@@ -642,7 +642,7 @@
     return {
       url,
       text:
-        `Rejoins LA LA LA JOB${codePart} ! L'emploi, le recrutement, le commerce et les opportunités à portée de tous (ouvert à tous sans limite sur Chrome, WhatsApp, Facebook et TikTok).` +
+        `Rejoins LA LA LA JOB${codePart} ! L'emploi, le recrutement, le commerce et les opportunités à portée de tous (ouvert à tous sans limite sur WhatsApp, TikTok, YouTube, Facebook et Google Chrome).` +
         (url ? `\n${url}` : "")
     };
   }
@@ -655,6 +655,8 @@
       window.AndroidBridge.shareToPlatform(platform, title, payload.text, payload.url);
       if (platform === "tiktok") {
         showToast("Texte et lien copiés ! Collez-les dans votre bio ou vidéo TikTok.");
+      } else if (platform === "youtube") {
+        showToast("Texte et lien copiés ! Collez-les dans votre description YouTube ou Short.");
       } else if (platform === "chrome" && !payload.url) {
         showToast("Export du fichier HTML prêt à ouvrir dans Google Chrome.");
       }
@@ -704,6 +706,11 @@
       return;
     }
 
+    if (platform === "youtube") {
+      copyTextSafe(payload.text, "Lien et texte copiés pour votre description YouTube ou Short !");
+      return;
+    }
+
     if (navigator.share) {
       navigator.share({ title, text: payload.text, url: payload.url || undefined }).catch(() => {});
     } else {
@@ -748,26 +755,28 @@
 
     openModal(`
       <h3 style="margin-top:0;color:var(--gold-400);">Ouvrir &amp; Partager partout (Illimité)</h3>
-      <p class="muted" style="margin-top:0;">Partagez LA LA LA JOB sans aucune limite de personnes sur <strong>Google Chrome</strong>, <strong>WhatsApp</strong>, <strong>Facebook</strong> et <strong>TikTok</strong>.</p>
+      <p class="muted" style="margin-top:0;">Partagez LA LA LA JOB sans aucune limite de personnes sur <strong>WhatsApp</strong>, <strong>TikTok</strong>, <strong>YouTube</strong>, <strong>Facebook</strong> et <strong>Google Chrome</strong>.</p>
       ${cleanRef ? `<div class="tag tag-gold" style="margin-bottom:8px;">Code parrainage inclus : ${esc(cleanRef)}</div>` : ""}
 
       <div class="share-grid">
-        <button id="share-btn-chrome" class="btn-platform btn-chrome" type="button">Google Chrome</button>
         <button id="share-btn-whatsapp" class="btn-platform btn-whatsapp" type="button">WhatsApp</button>
         <button id="share-btn-facebook" class="btn-platform btn-facebook" type="button">Facebook</button>
         <button id="share-btn-tiktok" class="btn-platform btn-tiktok" type="button">TikTok</button>
+        <button id="share-btn-youtube" class="btn-platform btn-youtube" type="button">YouTube</button>
+        <button id="share-btn-chrome" class="btn-platform btn-chrome btn-platform-wide" type="button">Ouvrir dans Google Chrome</button>
       </div>
 
       <div class="btn-row">
+        <button id="share-btn-all" class="btn btn-primary" type="button">Partager (Toutes applis)</button>
         <button id="share-btn-copy" class="btn btn-outline" type="button">Copier le lien</button>
-        <button id="share-btn-html" class="btn btn-gold" type="button">Envoyer le fichier HTML (Chrome)</button>
+        <button id="share-btn-html" class="btn btn-gold" type="button">Envoyer le fichier HTML</button>
       </div>
 
       <div class="card" style="margin-top:12px;padding:12px;">
         <div class="muted" style="font-size:12px;margin-bottom:6px;">
           ${shareUrl
             ? `Lien public actif : <strong style="color:var(--gold-400);word-break:break-all;">${esc(shareUrl)}</strong>`
-            : "Mode direct sans plateforme : touchez <strong>WhatsApp</strong> ou <strong>Envoyer le fichier HTML (Chrome)</strong> pour envoyer l'application complète à un nombre illimité de personnes. Pour un lien cliquable sur Facebook/TikTok, renseignez votre propre adresse web ci-dessous."}
+            : "Partage direct sans limite : utilisez <strong>WhatsApp</strong>, <strong>Partager (Toutes applis)</strong> ou <strong>Envoyer le fichier HTML</strong>. Pour un lien public cliquable sur TikTok, YouTube et Facebook hors lien privé Google, saisissez votre propre adresse web ci-dessous ou partagez le fichier APK."}
         </div>
         ${canEditPublicUrl ? `
           <div class="field" style="margin-bottom:8px;">
@@ -785,6 +794,8 @@
     document.getElementById("share-btn-whatsapp").onclick = () => shareToChannel("whatsapp", cleanRef);
     document.getElementById("share-btn-facebook").onclick = () => shareToChannel("facebook", cleanRef);
     document.getElementById("share-btn-tiktok").onclick = () => shareToChannel("tiktok", cleanRef);
+    document.getElementById("share-btn-youtube").onclick = () => shareToChannel("youtube", cleanRef);
+    document.getElementById("share-btn-all").onclick = () => shareToChannel("all", cleanRef);
     document.getElementById("share-btn-copy").onclick = () => {
       const payload = buildShareMessage(cleanRef);
       copyTextSafe(payload.url || payload.text, payload.url ? "Lien copié : " + payload.url : "Message copié !");
@@ -1096,9 +1107,14 @@
 
     const hero = `
       <div class="hero-card">
-        <div class="hero-kicker">100% Local • Afrique • Sans API</div>
-        <h1 class="hero-title">LA LA LA JOB</h1>
-        <p class="hero-sub">L'EMPLOI, LE RECRUTEMENT, LE COMMERCE ET LES OPPORTUNITÉS À PORTÉE DE TOUS.</p>
+        <div class="auth-hero-brand">
+          <div class="auth-hero-logo-wrap">
+            <img src="logo_lb.jpg" alt="Logo officiel LA LA LA JOB avec monogramme LB" class="auth-hero-logo" />
+          </div>
+          <div class="hero-kicker">100% Local • Afrique • Sans API</div>
+          <h1 class="hero-title">LA LA LA JOB</h1>
+          <p class="hero-sub">L'EMPLOI, LE RECRUTEMENT, LE COMMERCE ET LES OPPORTUNITÉS À PORTÉE DE TOUS.</p>
+        </div>
       </div>
       <div class="demo-box">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
@@ -1113,7 +1129,7 @@
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
           <div>
             <strong style="color:var(--gold-400);">Accès illimité partout</strong>
-            <div class="muted" style="font-size:12px;">Google Chrome • WhatsApp • Facebook • TikTok</div>
+            <div class="muted" style="font-size:12px;">WhatsApp • TikTok • YouTube • Facebook • Chrome</div>
           </div>
           <button id="btn-auth-share" class="btn btn-gold" style="min-height:44px;padding:8px 12px;" type="button">Ouvrir &amp; Partager</button>
         </div>
@@ -1442,9 +1458,16 @@
 
     return `
       <div class="hero-card" style="padding:16px;">
-        <div class="hero-kicker">Sans diplôme exigé • Recrutement direct</div>
-        <h2 class="hero-title" style="font-size:19px;">Trouver une opportunité</h2>
-        <p class="hero-sub">Filtrez par pays, ville, quartier, catégorie ou salaire.</p>
+        <div class="home-hero-flex">
+          <div class="home-hero-logo-wrap">
+            <img src="logo_lb.jpg" alt="Logo officiel LA LA LA JOB LB" class="home-hero-logo" />
+          </div>
+          <div>
+            <div class="hero-kicker">Sans diplôme exigé • Recrutement direct</div>
+            <h2 class="hero-title" style="font-size:19px;">Trouver une opportunité</h2>
+            <p class="hero-sub">Filtrez par pays, ville, quartier, catégorie ou salaire.</p>
+          </div>
+        </div>
       </div>
       <div class="card">
         <div class="field">
