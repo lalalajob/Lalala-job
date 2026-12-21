@@ -56,8 +56,11 @@
           "Bienvenue dans LA LA LA JOB ! ❤️ Félicitations pour ton inscription ! Nous sommes heureux de t'accueillir dans notre communauté. Ton talent a de la valeur et ton avenir mérite des opportunités. Continue d'avancer, crois en tes capacités et donne le meilleur de toi-même. Tu as ta place parmi nous !",
         premiumPrompt:
           "Cette fonctionnalité est réservée aux comptes Premium. Passez au compte Employeur Premium pour seulement 1 800 FCFA / an.",
+        depositNumber1: "690779653",
+        depositNumber2: "651839711",
         publicAppUrl: ""
       },
+      deposits: [],
       users: [
         {
           id: "u-owner-zeh",
@@ -418,6 +421,15 @@
         if (parsed && Array.isArray(parsed.users) && parsed.settings) {
           if (typeof parsed.settings.publicAppUrl !== "string") {
             parsed.settings.publicAppUrl = "";
+          }
+          if (!parsed.settings.depositNumber1) {
+            parsed.settings.depositNumber1 = "690779653";
+          }
+          if (!parsed.settings.depositNumber2) {
+            parsed.settings.depositNumber2 = "651839711";
+          }
+          if (!Array.isArray(parsed.deposits)) {
+            parsed.deposits = [];
           }
           const hasZeh = parsed.users.some((u) => u && u.username && u.username.toLowerCase() === "zeh");
           if (!hasZeh) {
@@ -819,6 +831,174 @@
     document.getElementById("share-close-btn").onclick = closeModal;
   }
 
+  function getDepositNumbers() {
+    return [
+      String(state.settings.depositNumber1 || "690779653").trim(),
+      String(state.settings.depositNumber2 || "651839711").trim()
+    ].filter(Boolean);
+  }
+
+  function renderDepositNumbersHtml() {
+    const nums = getDepositNumbers();
+    return `
+      <div class="deposit-num-grid">
+        ${nums.map((num, idx) => `
+          <div class="deposit-num-card">
+            <div class="deposit-num-label">Numéro de dépôt ${idx + 1}</div>
+            <div class="deposit-num-value">${esc(num)}</div>
+            <button class="btn btn-outline" style="min-height:44px;padding:6px 10px;font-size:12px;" data-copy-deposit="${esc(num)}" type="button">Copier ${esc(num)}</button>
+          </div>
+        `).join("")}
+      </div>
+    `;
+  }
+
+  function bindCopyDepositButtons(rootEl) {
+    const scope = rootEl || document;
+    scope.querySelectorAll("[data-copy-deposit]").forEach((btn) => {
+      btn.onclick = () => {
+        const num = btn.getAttribute("data-copy-deposit") || "";
+        copyTextSafe(num, "Numéro de dépôt copié : " + num);
+      };
+    });
+  }
+
+  function openDepositModal(active, initialPlanRole) {
+    const user = active || getActiveUser();
+    const realUser = getLoggedUser();
+    const price = Number(state.settings.subscriptionPriceFcfa || 1800);
+    const months = Number(state.settings.subscriptionDurationMonths || 12);
+    const nums = getDepositNumbers();
+    const defaultPlan =
+      initialPlanRole && initialPlanRole !== "EMPLOYEUR_GRATUIT" && initialPlanRole !== "ADMIN"
+        ? initialPlanRole
+        : user && (user.role === "CHERCHEUR" || user.role === "PARTENAIRE" || user.role === "EMPLOYEUR_PREMIUM")
+        ? user.role
+        : "EMPLOYEUR_PREMIUM";
+    const myDeposits = realUser
+      ? (state.deposits || []).filter((d) => d.userId === realUser.id)
+      : [];
+
+    openModal(`
+      <h3 style="margin-top:0;color:var(--gold-400);">Paiement / Dépôt officiel</h3>
+      <p class="muted" style="margin-top:0;">Effectuez votre dépôt vers l'un des deux numéros officiels du propriétaire puis envoyez la référence pour validation manuelle.</p>
+
+      ${renderDepositNumbersHtml()}
+
+      <div class="card card-navy" style="padding:12px;margin:10px 0;">
+        <strong style="color:var(--gold-400);font-size:13px;">Conditions par catégorie :</strong>
+        <ul class="deposit-rule-list">
+          <li><strong>Employeur gratuit</strong> : <strong>0 FCFA — Aucun dépôt requis</strong> (publication et gestion des annonces gratuites).</li>
+          <li><strong>Employeur Premium (payant)</strong> : <strong>${esc(formatFcfa(price))} / ${months} mois</strong> (débloque candidatures, achats Produits et messagerie partenaires).</li>
+          <li><strong>Chercheur d'emploi</strong> : <strong>${esc(formatFcfa(price))} / ${months} mois</strong> (activation / renouvellement).</li>
+          <li><strong>Partenaire</strong> : <strong>${esc(formatFcfa(price))} / ${months} mois</strong> (espace partenaire &amp; parrainage).</li>
+          <li><strong>Propriétaire</strong> : <strong>Gratuit à vie</strong>.</li>
+        </ul>
+      </div>
+
+      ${realUser && realUser.role !== "ADMIN" ? `
+        <form id="deposit-form" class="card" style="padding:12px;margin:10px 0;">
+          <h4 style="margin:0 0 8px;color:var(--gold-400);">Envoyer ma preuve / référence de dépôt</h4>
+          <div class="field">
+            <label for="dep-plan">Catégorie à activer</label>
+            <select id="dep-plan" class="select">
+              <option value="CHERCHEUR" ${defaultPlan === "CHERCHEUR" ? "selected" : ""}>Chercheur d'emploi (${esc(formatFcfa(price))} / ${months} mois)</option>
+              <option value="EMPLOYEUR_PREMIUM" ${defaultPlan === "EMPLOYEUR_PREMIUM" ? "selected" : ""}>Employeur Premium payant (${esc(formatFcfa(price))} / ${months} mois)</option>
+              <option value="PARTENAIRE" ${defaultPlan === "PARTENAIRE" ? "selected" : ""}>Partenaire (${esc(formatFcfa(price))} / ${months} mois)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="dep-target">Numéro de dépôt utilisé</label>
+            <select id="dep-target" class="select">
+              ${nums.map((n) => `<option value="${esc(n)}">${esc(n)}</option>`).join("")}
+            </select>
+          </div>
+          <div class="form-grid-2">
+            <div class="field">
+              <label for="dep-sender">Votre numéro d'envoi</label>
+              <input id="dep-sender" class="input" type="tel" value="${esc(realUser.phone || "")}" placeholder="Ex : 690000000" />
+            </div>
+            <div class="field">
+              <label for="dep-ref">Référence de transaction</label>
+              <input id="dep-ref" class="input" type="text" placeholder="Ex : TXN-123456" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="dep-note">Précision (optionnel)</label>
+            <input id="dep-note" class="input" type="text" placeholder="Ex : Dépôt effectué aujourd'hui" />
+          </div>
+          <p class="muted" style="font-size:11.5px;margin:0 0 8px;">Aucun paiement n'est validé automatiquement : le propriétaire vérifie votre dépôt puis active votre compte.</p>
+          <button id="btn-submit-deposit" class="btn btn-gold btn-block" type="submit">Envoyer ma demande de validation</button>
+        </form>
+      ` : ""}
+
+      ${myDeposits.length > 0 ? `
+        <div class="card" style="padding:12px;margin:10px 0;">
+          <h4 style="margin:0 0 6px;color:var(--gold-400);">Mes dépôts récents</h4>
+          ${myDeposits.slice(0, 5).map((d) => `
+            <div style="padding:6px 0;border-bottom:1px solid var(--border);font-size:12.5px;">
+              <div style="display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;">
+                <strong>${esc(ROLE_LABELS[d.targetRole] || d.targetRole)} • ${esc(formatFcfa(d.amountFcfa))}</strong>
+                <span class="tag ${d.status === "VALIDE" ? "tag-green" : d.status === "REFUSE" ? "tag-red" : "tag-orange"}">${d.status === "VALIDE" ? "VALIDÉ" : d.status === "REFUSE" ? "REFUSÉ" : "EN ATTENTE"}</span>
+              </div>
+              <div class="muted">Vers ${esc(d.depositNumber)} • Réf : ${esc(d.reference)} • ${formatDate(d.createdAt)}</div>
+            </div>
+          `).join("")}
+        </div>
+      ` : ""}
+
+      <button id="dep-close-btn" class="btn btn-outline btn-block" type="button">Fermer</button>
+    `);
+
+    bindCopyDepositButtons(document.getElementById("modal-card"));
+    const closeBtn = document.getElementById("dep-close-btn");
+    if (closeBtn) closeBtn.onclick = closeModal;
+
+    const form = document.getElementById("deposit-form");
+    if (form && realUser) {
+      form.onsubmit = (e) => {
+        e.preventDefault();
+        const targetRole = document.getElementById("dep-plan").value;
+        const depositNumber = document.getElementById("dep-target").value;
+        const senderPhone = document.getElementById("dep-sender").value.trim();
+        const reference = document.getElementById("dep-ref").value.trim();
+        const note = document.getElementById("dep-note").value.trim();
+        if (!senderPhone || !reference) {
+          showToast("Renseignez votre numéro d'envoi et la référence de transaction.");
+          return;
+        }
+        const dep = {
+          id: uid("dep"),
+          userId: realUser.id,
+          userName: realUser.fullName,
+          username: realUser.username,
+          currentRole: realUser.role,
+          targetRole,
+          amountFcfa: price,
+          depositNumber,
+          senderPhone,
+          reference,
+          note,
+          status: "EN_ATTENTE",
+          createdAt: Date.now()
+        };
+        if (!Array.isArray(state.deposits)) state.deposits = [];
+        state.deposits.unshift(dep);
+        state.notifications.unshift({
+          id: uid("notif"),
+          userId: "u-owner-zeh",
+          title: "Nouvelle demande de dépôt",
+          body: `${realUser.fullName} (${ROLE_LABELS[targetRole] || targetRole}) a soumis ${formatFcfa(price)} vers ${depositNumber} (Réf : ${reference}).`,
+          isRead: false,
+          createdAt: Date.now()
+        });
+        saveState();
+        showToast("Demande envoyée ! En attente de validation par le propriétaire.");
+        openDepositModal(active, targetRole);
+      };
+    }
+  }
+
   function showPremiumModal(customMsg) {
     const price = formatFcfa(state.settings.subscriptionPriceFcfa);
     const msg = customMsg || state.settings.premiumPrompt;
@@ -827,40 +1007,42 @@
       <p>${esc(msg)}</p>
       <div class="card card-gold" style="padding:12px;">
         <strong>Tarif Employeur Premium : ${esc(price)} / ${state.settings.subscriptionDurationMonths} mois</strong>
-        <p class="muted" style="margin:6px 0 0;">Activez l'option en mode démo locale pour débloquer immédiatement : candidatures, achats dans Publicité &amp; Produits et messagerie avec les partenaires.</p>
+        <p class="muted" style="margin:6px 0 0;">Votre compte <strong>Employeur gratuit (0 FCFA)</strong> reste actif pour publier vos offres. Pour débloquer candidatures, achats Produits et messagerie partenaires, effectuez votre dépôt vers l'un des numéros officiels :</p>
+        ${renderDepositNumbersHtml()}
       </div>
       <div class="btn-row">
-        <button id="modal-upgrade-btn" class="btn btn-gold" type="button">Activer Employeur Premium (Démo)</button>
+        <button id="modal-deposit-btn" class="btn btn-gold" type="button">Paiement / Dépôt (${esc(price)})</button>
         <button id="modal-close-btn" class="btn btn-outline" type="button">Fermer</button>
       </div>
     `);
+    bindCopyDepositButtons(document.getElementById("modal-card"));
     document.getElementById("modal-close-btn").onclick = closeModal;
-    document.getElementById("modal-upgrade-btn").onclick = () => {
-      const realUser = getLoggedUser();
-      if (realUser && realUser.role === "EMPLOYEUR_GRATUIT") {
-        realUser.role = "EMPLOYEUR_PREMIUM";
-        realUser.subscriptionActive = true;
-        realUser.subscriptionExpiry = Date.now() + 365 * 24 * 60 * 60 * 1000;
-      } else if (realUser && realUser.username === "zeh") {
-        zehPreviewRole = "EMPLOYEUR_PREMIUM";
-      }
-      saveState();
-      closeModal();
-      showToast("Compte passé en Employeur Premium (démo locale) !");
-      render();
+    document.getElementById("modal-deposit-btn").onclick = () => {
+      openDepositModal(getActiveUser(), "EMPLOYEUR_PREMIUM");
     };
   }
 
-  function showWelcomeModal() {
+  function showWelcomeModal(pendingDepositRole) {
     openModal(`
       <div style="text-align:center;">
         <div class="tag tag-gold" style="margin-bottom:8px;">Nouvelle inscription</div>
         <h3 style="margin:4px 0 10px;color:var(--gold-400);">Bienvenue dans LA LA LA JOB</h3>
         <p style="white-space:pre-line;">${esc(state.settings.welcomeMessage)}</p>
+        ${pendingDepositRole ? `
+          <div class="card card-gold" style="padding:10px;margin:10px 0;text-align:left;">
+            <strong>Activation requise (${esc(ROLE_LABELS[pendingDepositRole] || pendingDepositRole)})</strong>
+            <div class="muted" style="font-size:12px;margin-top:4px;">Déposez ${esc(formatFcfa(state.settings.subscriptionPriceFcfa))} sur <strong>${esc(getDepositNumbers().join(" ou "))}</strong> puis envoyez votre référence dans Paiement / Dépôt.</div>
+          </div>
+          <button id="welcome-deposit" class="btn btn-gold btn-block" style="margin-bottom:8px;" type="button">Aller à Paiement / Dépôt</button>
+        ` : ""}
         <button id="welcome-ok" class="btn btn-primary btn-block" type="button">Commencer maintenant</button>
       </div>
     `);
     document.getElementById("welcome-ok").onclick = closeModal;
+    const depBtn = document.getElementById("welcome-deposit");
+    if (depBtn) {
+      depBtn.onclick = () => openDepositModal(getActiveUser(), pendingDepositRole);
+    }
   }
 
   function isBlockedBetween(u1, u2) {
@@ -1219,6 +1401,11 @@
             <label for="reg-pass">Mot de passe (min. 6 caractères)</label>
             <input id="reg-pass" class="input" type="password" placeholder="••••••" />
           </div>
+          <div class="card card-navy" style="padding:10px;margin:0 0 10px;">
+            <div style="font-size:12px;color:var(--gold-400);font-weight:800;margin-bottom:4px;">Dépôt pour comptes payants (${esc(formatFcfa(state.settings.subscriptionPriceFcfa))} / ${state.settings.subscriptionDurationMonths} mois)</div>
+            <div style="font-size:12px;">Numéros officiels : <strong style="color:var(--gold-400);">${esc(getDepositNumbers().join(" • "))}</strong></div>
+            <div class="muted" style="font-size:11.5px;margin-top:3px;"><strong>Employeur gratuit</strong> : 0 FCFA (aucun dépôt requis pour publier vos offres).</div>
+          </div>
           <button id="btn-register-submit" class="btn btn-gold btn-block" type="button">Créer mon compte</button>
         </div>
       `;
@@ -1391,38 +1578,24 @@
       bio: "",
       photoData: "",
       referralCode: role === "PARTENAIRE" ? ("PART-" + username.toUpperCase().slice(0, 6)) : "",
-      subscriptionActive: true,
-      subscriptionExpiry: now + 365 * 24 * 60 * 60 * 1000
+      subscriptionActive: role === "EMPLOYEUR_GRATUIT",
+      subscriptionExpiry: role === "EMPLOYEUR_GRATUIT" ? (now + 365 * 24 * 60 * 60 * 1000) : now
     };
     state.users.push(newUser);
 
     if (refCode) {
       const partner = state.users.find((u) => u.role === "PARTENAIRE" && u.referralCode === refCode);
       if (partner) {
-        const isPaid = role !== "EMPLOYEUR_GRATUIT";
         state.referrals.push({
           id: uid("ref"),
           partnerId: partner.id,
+          referredUserId: newUser.id,
           referredName: fullName,
           city,
-          validated: isPaid,
+          validated: false,
           fraudFlagged: false,
           createdAt: now
         });
-        const validCount = state.referrals.filter((r) => r.partnerId === partner.id && r.validated && !r.fraudFlagged).length;
-        const tranchesEarned = Math.floor(validCount / state.settings.referralThreshold);
-        const existingTranches = state.commissions.filter((c) => c.partnerId === partner.id).length;
-        if (tranchesEarned > existingTranches) {
-          state.commissions.unshift({
-            id: uid("comm"),
-            partnerId: partner.id,
-            partnerName: partner.fullName,
-            trancheLabel: `Tranche #${tranchesEarned} (${state.settings.referralThreshold} abonnements validés)`,
-            amountFcfa: state.settings.referralRewardFcfa,
-            status: "ELIGIBLE",
-            createdAt: now
-          });
-        }
       }
     }
 
@@ -1431,7 +1604,7 @@
     currentTab = getTabsForRole(newUser.role)[0].id;
     saveState();
     render();
-    showWelcomeModal();
+    showWelcomeModal(role === "EMPLOYEUR_GRATUIT" ? null : role);
   }
 
   function renderJobsTab(active) {
@@ -2342,12 +2515,22 @@
       </div>
 
       <div class="card card-gold">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
           <div>
-            <strong>Abonnement local (Mode démo hors-ligne)</strong>
-            <div class="muted">${esc(tariffLabel)} • Expire le ${formatDate(active.subscriptionExpiry)}</div>
+            <strong>Paiement / Dépôt &amp; Abonnement</strong>
+            <div class="muted">${esc(tariffLabel)} ${active.subscriptionActive ? `• Actif jusqu'au ${formatDate(active.subscriptionExpiry)}` : "• En attente de dépôt"}</div>
           </div>
-          <button id="btn-renew-demo" class="btn btn-navy" type="button">${isFree ? "Passer Premium (Démo)" : "Renouveler (Démo)"}</button>
+          <span class="tag ${active.subscriptionActive || isFree || active.role === "ADMIN" ? "tag-green" : "tag-orange"}">
+            ${active.role === "ADMIN" ? "Propriétaire" : isFree ? "Gratuit" : active.subscriptionActive ? "Actif" : "En attente"}
+          </span>
+        </div>
+        ${renderDepositNumbersHtml()}
+        <p class="muted" style="font-size:12px;margin:4px 0 8px;">
+          <strong>Employeur gratuit</strong> : 0 FCFA (aucun dépôt requis). <strong>Chercheur</strong>, <strong>Employeur Premium (payant)</strong> et <strong>Partenaire</strong> : ${esc(formatFcfa(state.settings.subscriptionPriceFcfa))} / ${state.settings.subscriptionDurationMonths} mois.
+        </p>
+        <div class="btn-row">
+          <button id="btn-open-deposit" class="btn btn-gold" type="button">${isFree ? "Passer Premium (Dépôt)" : "Faire un dépôt / Activer"}</button>
+          <button id="btn-renew-demo" class="btn btn-outline" type="button">${isFree ? "Tester Premium (Démo)" : "Activer 12 mois (Démo)"}</button>
         </div>
       </div>
 
@@ -2424,6 +2607,12 @@
       };
       reader.readAsDataURL(file);
     };
+
+    bindCopyDepositButtons(document.getElementById("main-content"));
+    const openDepBtn = document.getElementById("btn-open-deposit");
+    if (openDepBtn) {
+      openDepBtn.onclick = () => openDepositModal(active, active.role === "EMPLOYEUR_GRATUIT" ? "EMPLOYEUR_PREMIUM" : active.role);
+    }
 
     document.getElementById("btn-renew-demo").onclick = () => {
       const real = getLoggedUser();
@@ -2528,11 +2717,43 @@
           <label for="adm-premium">Message blocage Employeur gratuit</label>
           <textarea id="adm-premium" class="textarea">${esc(state.settings.premiumPrompt)}</textarea>
         </div>
+        <div class="form-grid-2">
+          <div class="field">
+            <label for="adm-dep1">Numéro de dépôt 1</label>
+            <input id="adm-dep1" class="input" type="tel" value="${esc(state.settings.depositNumber1 || "690779653")}" />
+          </div>
+          <div class="field">
+            <label for="adm-dep2">Numéro de dépôt 2</label>
+            <input id="adm-dep2" class="input" type="tel" value="${esc(state.settings.depositNumber2 || "651839711")}" />
+          </div>
+        </div>
         <div class="field">
           <label for="adm-public-url">Lien web public (Google Chrome, WhatsApp, Facebook, TikTok)</label>
           <input id="adm-public-url" class="input" type="url" placeholder="https://votre-domaine.com" value="${esc(state.settings.publicAppUrl || "")}" />
         </div>
         <button id="btn-adm-save-settings" class="btn btn-primary btn-block" type="button">Appliquer les paramètres</button>
+      </div>
+
+      <div class="card card-gold">
+        <h3 class="section-title" style="margin-bottom:8px;">Demandes de Paiement / Dépôt (${(state.deposits || []).length})</h3>
+        ${(state.deposits || []).length === 0 ? '<p class="muted" style="margin:0;">Aucune demande de dépôt en attente. Numéros officiels actifs : <strong>' + esc(getDepositNumbers().join(" et ")) + '</strong>.</p>' : (state.deposits || []).map((d) => `
+          <div style="padding:10px 0;border-bottom:1px solid var(--border);">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+              <div>
+                <strong>${esc(d.userName)}</strong> (@${esc(d.username)}) — ${esc(ROLE_LABELS[d.targetRole] || d.targetRole)}
+                <div class="muted">${esc(formatFcfa(d.amountFcfa))} vers <strong>${esc(d.depositNumber)}</strong> • Envoyé par ${esc(d.senderPhone)} • Réf : ${esc(d.reference)}</div>
+                ${d.note ? `<div class="muted" style="font-size:12px;">Note : ${esc(d.note)}</div>` : ""}
+              </div>
+              <span class="tag ${d.status === "VALIDE" ? "tag-green" : d.status === "REFUSE" ? "tag-red" : "tag-orange"}">${d.status === "VALIDE" ? "VALIDÉ" : d.status === "REFUSE" ? "REFUSÉ" : "EN ATTENTE"}</span>
+            </div>
+            ${d.status === "EN_ATTENTE" ? `
+              <div class="btn-row">
+                <button class="btn btn-success" style="min-height:44px;padding:6px 12px;font-size:12px;" data-adm-approve-dep="${esc(d.id)}" type="button">Valider &amp; Activer</button>
+                <button class="btn btn-danger" style="min-height:44px;padding:6px 12px;font-size:12px;" data-adm-reject-dep="${esc(d.id)}" type="button">Refuser</button>
+              </div>
+            ` : ""}
+          </div>
+        `).join("")}
       </div>
 
       <div class="card">
@@ -2611,10 +2832,12 @@
       state.settings.referralRewardFcfa = Number(document.getElementById("adm-reward").value) || 7000;
       state.settings.welcomeMessage = document.getElementById("adm-welcome").value.trim() || state.settings.welcomeMessage;
       state.settings.premiumPrompt = document.getElementById("adm-premium").value.trim() || state.settings.premiumPrompt;
+      state.settings.depositNumber1 = document.getElementById("adm-dep1").value.trim() || "690779653";
+      state.settings.depositNumber2 = document.getElementById("adm-dep2").value.trim() || "651839711";
       const rawUrl = document.getElementById("adm-public-url").value.trim();
       state.settings.publicAppUrl = rawUrl ? (normalizePublicUrl(rawUrl) || state.settings.publicAppUrl) : "";
       saveState();
-      showToast("Paramètres mis à jour en direct !");
+      showToast("Paramètres et numéros de dépôt mis à jour !");
       render();
     };
     document.getElementById("btn-adm-send-notif").onclick = () => {
@@ -2661,6 +2884,77 @@
         const r = btn.getAttribute("data-jump-role");
         zehPreviewRole = r;
         currentTab = getTabsForRole(r)[0].id;
+        render();
+      };
+    });
+    document.querySelectorAll("[data-adm-approve-dep]").forEach((btn) => {
+      btn.onclick = () => {
+        const dep = (state.deposits || []).find((x) => x.id === btn.getAttribute("data-adm-approve-dep"));
+        if (!dep) return;
+        dep.status = "VALIDE";
+        dep.validatedAt = Date.now();
+        const u = state.users.find((x) => x.id === dep.userId);
+        if (u) {
+          if (dep.targetRole === "EMPLOYEUR_PREMIUM" && u.role === "EMPLOYEUR_GRATUIT") {
+            u.role = "EMPLOYEUR_PREMIUM";
+          } else if (dep.targetRole === "PARTENAIRE") {
+            u.role = "PARTENAIRE";
+            if (!u.referralCode) u.referralCode = "PART-" + u.username.toUpperCase().slice(0, 6);
+          } else if (dep.targetRole === "CHERCHEUR") {
+            u.role = "CHERCHEUR";
+          }
+          u.subscriptionActive = true;
+          u.subscriptionExpiry = Date.now() + Number(state.settings.subscriptionDurationMonths || 12) * 30 * 24 * 60 * 60 * 1000;
+          const refRow = state.referrals.find((r) => r.referredUserId === u.id && !r.validated);
+          if (refRow) {
+            refRow.validated = true;
+            const partner = state.users.find((p) => p.id === refRow.partnerId);
+            if (partner) {
+              const validCount = state.referrals.filter((r) => r.partnerId === partner.id && r.validated && !r.fraudFlagged).length;
+              const tranchesEarned = Math.floor(validCount / state.settings.referralThreshold);
+              const existingTranches = state.commissions.filter((c) => c.partnerId === partner.id).length;
+              if (tranchesEarned > existingTranches) {
+                state.commissions.unshift({
+                  id: uid("comm"),
+                  partnerId: partner.id,
+                  partnerName: partner.fullName,
+                  trancheLabel: `Tranche #${tranchesEarned} (${state.settings.referralThreshold} abonnements validés)`,
+                  amountFcfa: state.settings.referralRewardFcfa,
+                  status: "ELIGIBLE",
+                  createdAt: Date.now()
+                });
+              }
+            }
+          }
+          state.notifications.unshift({
+            id: uid("notif"),
+            userId: u.id,
+            title: "Dépôt validé — Compte activé !",
+            body: `Votre dépôt (${formatFcfa(dep.amountFcfa)}, Réf : ${dep.reference}) a été validé. Votre compte ${ROLE_LABELS[u.role] || u.role} est actif.`,
+            isRead: false,
+            createdAt: Date.now()
+          });
+        }
+        saveState();
+        showToast("Dépôt validé et compte activé !");
+        render();
+      };
+    });
+    document.querySelectorAll("[data-adm-reject-dep]").forEach((btn) => {
+      btn.onclick = () => {
+        const dep = (state.deposits || []).find((x) => x.id === btn.getAttribute("data-adm-reject-dep"));
+        if (!dep) return;
+        dep.status = "REFUSE";
+        state.notifications.unshift({
+          id: uid("notif"),
+          userId: dep.userId,
+          title: "Dépôt non validé",
+          body: `Votre demande (Réf : ${dep.reference}) n'a pas pu être confirmée. Vérifiez la référence et contactez le propriétaire.`,
+          isRead: false,
+          createdAt: Date.now()
+        });
+        saveState();
+        showToast("Demande de dépôt refusée.");
         render();
       };
     });

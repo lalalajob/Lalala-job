@@ -67,6 +67,10 @@ class LaLaLaJobSecurityAndFeaturesTest {
         assertTrue(js.contains("TikTok"))
         assertTrue(js.contains("YouTube"))
         assertTrue(js.contains("share-btn-all"))
+        assertTrue(js.contains("690779653"))
+        assertTrue(js.contains("651839711"))
+        assertTrue(js.contains("Paiement / Dépôt"))
+        assertTrue(js.contains("openDepositModal"))
 
         val combinedLower = (html + "\n" + js).lowercase()
         assertFalse(combinedLower.contains("firebase"))
