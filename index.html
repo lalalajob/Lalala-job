@@ -1399,7 +1399,9 @@ code {
       const raw = safeReadStorage();
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (parsed && Array.isArray(parsed.users) && parsed.settings) {
+        if (parsed && typeof parsed === "object" && Array.isArray(parsed.users)) {
+          const validSettings = parsed.settings && typeof parsed.settings === "object" ? parsed.settings : {};
+          parsed.settings = Object.assign({}, fallback.settings, validSettings);
           if (typeof parsed.settings.publicAppUrl !== "string" || !parsed.settings.publicAppUrl.trim()) {
             parsed.settings.publicAppUrl = DEFAULT_PUBLIC_URL;
           }
@@ -1409,15 +1411,36 @@ code {
           if (!parsed.settings.depositNumber2) {
             parsed.settings.depositNumber2 = "651839711";
           }
-          if (!Array.isArray(parsed.deposits)) {
-            parsed.deposits = [];
+          [
+            "deposits",
+            "jobs",
+            "applications",
+            "products",
+            "referrals",
+            "commissions",
+            "messages",
+            "blockedPairs",
+            "reviews",
+            "complaints",
+            "notifications"
+          ].forEach((key) => {
+            if (!Array.isArray(parsed[key])) {
+              parsed[key] = fallback[key];
+            }
+          });
+          if (!parsed.recoveryCodes || typeof parsed.recoveryCodes !== "object") {
+            parsed.recoveryCodes = {};
           }
-          const hasZeh = parsed.users.some((u) => u && u.username && u.username.toLowerCase() === "zeh");
-          if (!hasZeh) {
+          parsed.users = parsed.users.filter((u) => u && typeof u === "object" && u.id);
+          if (parsed.users.length === 0) {
+            parsed.users = fallback.users;
+          }
+          const zehUser = parsed.users.find((u) => u.username && u.username.toLowerCase() === "zeh");
+          if (!zehUser) {
             parsed.users.unshift(fallback.users[0]);
           } else {
-            const zehUser = parsed.users.find((u) => u && u.username && u.username.toLowerCase() === "zeh");
-            if (zehUser) zehUser.suspended = false;
+            zehUser.suspended = false;
+            if (!zehUser.role) zehUser.role = "ADMIN";
           }
           return parsed;
         }
